@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [14.19.0] - 2026-12-01
+
+### Added
+
+- Agents start without the chat server (D3, culture#533). `culture agents start` now warns, instead of refusing, when the server's port is closed, and agent systemd units installed by `culture agents install` and written by mesh setup/restart no longer carry `After=`/`Wants=` on the server unit (console units are unchanged; `RestartPreventExitStatus=78` is unchanged). The daemon retries its first connection with backoff and joins its rooms once the server is up. Docs: durable-mesh, agent-systemd and the CLI index.
+- While the chat server is down an agent's sends fail visibly and nothing is queued: IPC sends answer `ok=false` with "Chat server is not connected; nothing was sent", and `culture channel message` exits with that error instead of re-sending the line through the observer under another nick.
+
+### Changed
+
+- Pin `cultureagent~=0.18.0` (main dependency and the copilot, claude, acp, colleague and all-backends extras; was `~=0.16.0`). 0.18.0 makes `IRCTransport.connect()` retry an unreachable chat server instead of raising and fails sends while disconnected (`NotConnectedError`); 0.17.0 adds the claude bridge `operate` role, which the engine does not use.
+
 ## [14.18.1] - 2026-11-25
 
 ### Added
