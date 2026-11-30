@@ -113,7 +113,7 @@ the password.
 
 ## Start ordering
 
-On Linux, console and agent units carry ordering on the server unit:
+On Linux, console units carry ordering on the server unit:
 
 ```ini
 [Unit]
@@ -121,10 +121,17 @@ After=culture-server-<name>.service
 Wants=culture-server-<name>.service
 ```
 
-A reboot brings the mesh up server-first; `Wants=` (not `Requires=`)
-pulls the server in without tearing agents down when the server unit
-restarts — agents ride out brief server outages via their own
-reconnect logic.
+A reboot brings the console up server-first; `Wants=` (not `Requires=`)
+pulls the server in without tearing the console down when the server unit
+restarts.
+
+**Agent units carry no `After=` or `Wants=` on the server unit.** A
+resident agent starts and keeps running while the chat server is down: the
+daemon treats an unreachable server on its first attempt like any other failed
+attempt and retries with backoff (1 s doubling to 60 s), and `culture agents
+start` only warns when the server's port is closed. The agent joins its rooms
+once the server is up. A permanent sign-in refusal still exits 78, which
+`RestartPreventExitStatus=78` parks.
 
 macOS (launchd) and Windows (scheduled tasks) have no equivalent
 ordering primitive; the ordering hint is accepted and ignored there.

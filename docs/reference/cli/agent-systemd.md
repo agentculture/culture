@@ -43,19 +43,13 @@ would crash-loop when the checkout is removed); pass
 `--allow-dev-interpreter` to override. See
 [the interpreter provenance guard](../../durable-mesh.md#interpreter-provenance-guard).
 
-Agent units are ordered behind the server unit:
-
-```text
-After=culture-server-<name>.service
-Wants=culture-server-<name>.service
-```
-
-The server name resolves from the same manifest as the agent's nick,
-so a reboot brings the mesh up server-first. `Wants=` (not
-`Requires=`) means a server restart does not tear agents down — they
-reconnect on their own. The sibling `culture server install` /
-`culture console install` verbs provision the units agents order
-behind; see [Durable mesh](../../durable-mesh.md).
+Agent units carry no `After=` or `Wants=` on the server unit. A
+resident agent starts and keeps running while the chat server is down:
+the daemon retries its first connection with backoff and joins its rooms
+once the server is up, and `culture agents start` only warns when the
+server's port is closed. The sibling `culture server install` /
+`culture console install` verbs provision the server and console units;
+see [Durable mesh](../../durable-mesh.md).
 
 ## Recovering from stale pre-10.3.5 units
 

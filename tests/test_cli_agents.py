@@ -601,6 +601,38 @@ class TestResolveAgentsToStop:
 # ---------------------------------------------------------------------------
 
 
+class TestStartWithServerDown:
+    """D3: `culture agents start` no longer refuses when the chat server's port
+    is closed; it warns and starts the agent (which retries the connection)."""
+
+    def test_probe_warns_and_returns_when_port_closed(self, capsys):
+        import socket
+
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        # port is now closed; must not raise
+        agent_mod._probe_server_connection("127.0.0.1", port, "spark")
+        err = capsys.readouterr().err
+        assert "not reachable" in err
+        assert "retries" in err
+
+    def test_start_exits_zero_path_with_closed_port(self, monkeypatch, capsys):
+        import socket
+
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        cfg = _make_config(_make_agent(suffix="ada"))
+        cfg.server.host, cfg.server.port = "127.0.0.1", port
+        monkeypatch.setattr(agent_mod, "load_config", lambda _p: cfg)
+        called = []
+        monkeypatch.setattr(agent_mod, "_start_background", lambda *a, **kw: called.append("bg"))
+
+        agent_mod._cmd_start(_args(all=False, nick="spark-ada", foreground=False))
+        assert called == ["bg"]
+
+
 class TestCmdStartDispatcher:
     def test_routes_to_foreground(self, monkeypatch):
         cfg = _make_config(_make_agent(suffix="ada"))
