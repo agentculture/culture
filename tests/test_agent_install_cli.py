@@ -140,7 +140,8 @@ def test_install_agent_unit_has_no_ordering_on_server_unit(tmp_path):
     unit = _build_systemd_unit(args_[0], args_[1], args_[2], after=kwargs.get("after"))
     assert "After=" not in unit
     assert "Wants=" not in unit
-    assert "RestartPreventExitStatus=" in unit and "78" in unit
+    assert "RestartPreventExitStatus=" in unit
+    assert "78" in unit
 
 
 def test_uninstall_calls_uninstall_service_with_correct_name(tmp_path):

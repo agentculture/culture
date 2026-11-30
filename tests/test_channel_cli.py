@@ -648,10 +648,9 @@ class TestCmdMessageBody:
             try_resp={"ok": False, "error": "Chat server is not connected; nothing was sent"},
         )
 
+        args = _make_args(channel_command="message", target="#ops", text="hi", create=False)
         with pytest.raises(CultureError) as exc:
-            ch_mod._cmd_message(
-                _make_args(channel_command="message", target="#ops", text="hi", create=False)
-            )
+            ch_mod._cmd_message(args)
 
         assert exc.value.code == 1
         assert "nothing was sent" in exc.value.message
