@@ -133,6 +133,13 @@ start` only warns when the server's port is closed. The agent joins its rooms
 once the server is up. A permanent sign-in refusal still exits 78, which
 `RestartPreventExitStatus=78` parks.
 
+While the server is down, the agent's sends fail visibly instead of
+disappearing. Nothing is queued: an IPC send (`culture channel message`,
+`join`, `part`, `ask`, `topic`, the thread verbs) is answered with
+`ok=false` and "Chat server is not connected; nothing was sent", and
+`culture channel message` exits with that error rather than re-sending the
+line as the observer. This needs `cultureagent` 0.18.0 or later.
+
 macOS (launchd) and Windows (scheduled tasks) have no equivalent
 ordering primitive; the ordering hint is accepted and ignored there.
 launchd's `KeepAlive` and the Windows retry loop absorb a

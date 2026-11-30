@@ -637,6 +637,26 @@ class TestCmdMessageBody:
 
         assert "Sent to #typo" in capsys.readouterr().out
 
+    def test_daemon_not_connected_fails_visibly_without_observer_resend(self, monkeypatch):
+        from culture_core.cli import channel as ch_mod
+
+        monkeypatch.setenv("CULTURE_NICK", "spark-claude")
+        obs = _StubObserver(channels=["#ops"])
+        monkeypatch.setattr(ch_mod, "get_observer", lambda _cfg: obs)
+        _stub_ipc(
+            monkeypatch,
+            try_resp={"ok": False, "error": "Chat server is not connected; nothing was sent"},
+        )
+
+        with pytest.raises(CultureError) as exc:
+            ch_mod._cmd_message(
+                _make_args(channel_command="message", target="#ops", text="hi", create=False)
+            )
+
+        assert exc.value.code == 1
+        assert "nothing was sent" in exc.value.message
+        assert obs._sends == []
+
     def test_observer_send_fallback_when_no_nick(self, monkeypatch, capsys):
         from culture_core.cli import channel as ch_mod
 

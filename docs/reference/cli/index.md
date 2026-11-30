@@ -269,6 +269,12 @@ reconnect (account revoked or re-keyed), so the unit parks instead of
 restart-looping. `start` takes no account-specific flag; the data dir is
 resolved from the server's running process or installed unit.
 
+`start` does not need the chat server: when the server's port is closed it
+warns and starts the agent anyway, and the daemon retries its connection with
+backoff. While the server is down the agent's sends fail visibly (`ok=false`,
+"Chat server is not connected; nothing was sent"); nothing is queued. See
+[Durable mesh](../../durable-mesh.md).
+
 External residents (`backend: external`) are never started: each is skipped
 before any server probe or fork with `<nick>: skipped — owned by <owner>`.
 See [External residents](../../external-residents.md).

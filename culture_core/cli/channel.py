@@ -55,6 +55,11 @@ def _warn_observer_fallback(operation: str) -> None:
     )
 
 
+# Substring of the error cultureagent's IPC handlers answer while the agent has
+# no connection to the chat server ("Chat server is not connected; nothing was sent").
+_NOT_CONNECTED_MARKER = "not connected"
+
+
 def _try_ipc(msg_type: str, **kwargs) -> dict | None:
     """Try to route a command through the agent daemon's IPC socket.
 
@@ -364,6 +369,12 @@ def _cmd_message(args: argparse.Namespace) -> None:
     if resp and resp.get("ok"):
         print(f"Sent to {target}")
         return
+    if resp and _NOT_CONNECTED_MARKER in str(resp.get("error", "")):
+        # The agent daemon is up but has no connection to the chat server
+        # (cultureagent >= 0.18.0 answers ok=False and sends nothing). Fail
+        # visibly: re-sending through the observer would post the line under
+        # a different nick than the agent the caller speaks as.
+        raise _daemon_error(f"message to {target}", resp)
 
     _warn_observer_fallback("channel message")
     observer = get_observer(args.config)

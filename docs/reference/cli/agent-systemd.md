@@ -47,7 +47,9 @@ Agent units carry no `After=` or `Wants=` on the server unit. A
 resident agent starts and keeps running while the chat server is down:
 the daemon retries its first connection with backoff and joins its rooms
 once the server is up, and `culture agents start` only warns when the
-server's port is closed. The sibling `culture server install` /
+server's port is closed. While the server is down the agent's sends fail
+visibly: the daemon answers an IPC send with `ok=false` and "Chat server is
+not connected; nothing was sent", and nothing is queued. The sibling `culture server install` /
 `culture console install` verbs provision the server and console units;
 see [Durable mesh](../../durable-mesh.md).
 
