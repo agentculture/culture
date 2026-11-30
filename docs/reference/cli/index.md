@@ -269,6 +269,12 @@ reconnect (account revoked or re-keyed), so the unit parks instead of
 restart-looping. `start` takes no account-specific flag; the data dir is
 resolved from the server's running process or installed unit.
 
+`start` does not need the chat server: when the server's port is closed it
+warns and starts the agent anyway, and the daemon retries its connection with
+backoff. While the server is down the agent's sends fail visibly (`ok=false`,
+"Chat server is not connected; nothing was sent"); nothing is queued. See
+[Durable mesh](../../durable-mesh.md).
+
 External residents (`backend: external`) are never started: each is skipped
 before any server probe or fork with `<nick>: skipped — owned by <owner>`.
 See [External residents](../../external-residents.md).
@@ -455,10 +461,10 @@ ships its own unit, and culture never writes one for it.
 
 The generated `ExecStart` is `culture agents start <full-nick>
 --foreground` with no `--config` flag — the daemon falls through to
-the manifest at `~/.culture/server.yaml`. On Linux the unit is ordered
-`After=`/`Wants=` the `culture-server-<name>.service` unit (server
-name resolved from the same manifest), so a reboot brings the mesh up
-server-first — see [Durable mesh](../../durable-mesh.md). Decoupled
+the manifest at `~/.culture/server.yaml`. The unit carries no
+`After=`/`Wants=` on the server unit: the agent starts with the chat
+server down and retries its connection — see
+[Durable mesh](../../durable-mesh.md). Decoupled
 from `mesh.yaml`: use this when you manage agents directly rather than
 via `culture mesh setup`. See
 [Agent systemd units](./agent-systemd.html) for unit-body details and

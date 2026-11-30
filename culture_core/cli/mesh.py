@@ -474,13 +474,12 @@ def _install_mesh_services(
             "--foreground",
         ]
         agent_svc = f"culture-agent-{full_nick}"
-        # After=/Wants= the server unit so a reboot brings the mesh up
-        # server-first (durable mesh, docs/durable-mesh.md).
+        # No After=/Wants= on the server unit: agents start without the chat
+        # server and retry (D3, docs/durable-mesh.md "Start ordering").
         path = install_service(
             agent_svc,
             agent_cmd,
             f"culture-core agents {full_nick}",
-            after=f"{svc_name}.service",
             inject_secret=_account_inject(full_nick, server_name, data_dir),
         )
         print(f"  Installed {agent_svc} → {path}")
@@ -803,7 +802,6 @@ def _restart_mesh_services(
             f"culture-agent-{full_nick}",
             agent_cmd,
             f"culture-core agents {full_nick}",
-            after=f"culture-server-{server_name}.service",
             inject_secret=_account_inject(full_nick, server_name, data_dir),
         )
 

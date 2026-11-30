@@ -122,11 +122,11 @@ def test_install_rejects_unknown_nick(tmp_path):
     mock_install.assert_not_called()
 
 
-def test_install_orders_agent_unit_after_server_unit(tmp_path):
-    """Agent units gain After=/Wants= ordering on the server unit (durable
-    mesh): the server name resolves from the same config the agent's nick
-    resolves from."""
+def test_install_agent_unit_has_no_ordering_on_server_unit(tmp_path):
+    """The installed agent unit carries no After=/Wants= on the server unit
+    (D3: a resident agent starts, and survives, with the chat server down)."""
     from culture_core.cli.agents import _cmd_install
+    from culture_core.persistence import _build_systemd_unit
 
     server_yaml = _write_manifest(tmp_path, server_name="spark", suffixes=("claude",))
     args = argparse.Namespace(config=str(server_yaml), nick="claude")
@@ -135,8 +135,13 @@ def test_install_orders_agent_unit_after_server_unit(tmp_path):
         mock_install.return_value = Path("/tmp/fake.service")
         _cmd_install(args)
 
-    _args_, kwargs = mock_install.call_args
-    assert kwargs.get("after") == "culture-server-spark.service"
+    args_, kwargs = mock_install.call_args
+    assert not kwargs.get("after")
+    unit = _build_systemd_unit(args_[0], args_[1], args_[2], after=kwargs.get("after"))
+    assert "After=" not in unit
+    assert "Wants=" not in unit
+    assert "RestartPreventExitStatus=" in unit
+    assert "78" in unit
 
 
 def test_uninstall_calls_uninstall_service_with_correct_name(tmp_path):

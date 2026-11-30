@@ -634,27 +634,24 @@ def _external_verb_error(agent, verb: str) -> CultureError:
 
 
 def _probe_server_connection(host: str, port: int, server_name: str) -> None:
-    """Check that the IRC server is reachable; raise with an error message if not."""
+    """Warn when the IRC server is not reachable; never refuse to start.
+
+    A resident agent starts with the chat server down (D3): the daemon retries
+    its connection with backoff and joins its rooms once the server is up, so
+    a closed port is not an error here.
+    """
     import socket as _socket
 
     try:
         conn = _socket.create_connection((host, port), timeout=2)
         conn.close()
-    except OSError as exc:
-        server_pid = read_pid(f"server-{server_name}")
-        if not server_pid or classify_pidfile(f"server-{server_name}", server_pid) == "stale":
-            remediation = f"start the server first: culture server start --name {server_name}"
-        else:
-            remediation = (
-                f"the server process (PID {server_pid}) is alive but not accepting "
-                f"connections on {host}:{port} — check 'culture server status "
-                f"--name {server_name}' and the server logs"
-            )
-        raise CultureError(
-            EXIT_USER_ERROR,
-            f"cannot connect to IRC server at {host}:{port}",
-            remediation,
-        ) from exc
+    except OSError:
+        print(
+            f"warning: IRC server at {host}:{port} is not reachable; starting anyway - "
+            f"the agent retries the connection and joins its rooms once "
+            f"'culture server start --name {server_name}' is running",
+            file=sys.stderr,
+        )
 
 
 def _start_foreground(config: DaemonConfig, agents: list[AgentConfig]) -> None:
@@ -2056,14 +2053,13 @@ def _cmd_install(args: argparse.Namespace) -> None:
     # tests/test_setup_update_cli.py::test_install_mesh_services_omits_legacy_config_path.
     agent_cmd = [*culture_cmd, "agents", "start", full_nick, "--foreground"]
     svc = f"culture-agent-{full_nick}"
-    # After=/Wants= the server unit so a reboot brings the mesh up
-    # server-first (durable mesh, docs/durable-mesh.md). The server name
-    # resolves from the same config the agent's nick resolves from.
+    # No After=/Wants= on the server unit: an agent starts and keeps running
+    # with the chat server down and retries its connection (D3,
+    # docs/durable-mesh.md "Start ordering").
     path = install_service(
         svc,
         agent_cmd,
         f"culture-core agents {full_nick}",
-        after=f"culture-server-{config.server.name}.service",
         allow_dev_interpreter=getattr(args, "allow_dev_interpreter", False),
         # Agents with an active account run under `grant run --inject`
         # (culture#506); the accounts file is the server's own (M5).

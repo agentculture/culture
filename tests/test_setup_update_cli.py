@@ -286,9 +286,10 @@ def test_install_mesh_services_omits_legacy_config_path():
         assert "agents" in command and "start" in command and "--foreground" in command
 
 
-def test_install_mesh_services_orders_agent_units_after_server_unit():
-    """Bulk setup installs agent units with After=/Wants= on the server unit
-    (durable mesh); the server unit itself carries no ordering."""
+def test_install_mesh_services_agent_units_have_no_server_ordering():
+    """Bulk setup installs agent units with no After=/Wants= on the server
+    unit (D3: agents start with the chat server down); the server unit itself
+    carries no ordering either."""
     from culture_core.cli.mesh import _install_mesh_services
 
     mesh = MeshConfig(
@@ -304,11 +305,11 @@ def test_install_mesh_services_orders_agent_units_after_server_unit():
 
     by_name = {call.args[0]: call.kwargs for call in mock_install.call_args_list}
     assert by_name["culture-server-spark"].get("after") is None
-    assert by_name["culture-agent-spark-claude"].get("after") == "culture-server-spark.service"
+    assert by_name["culture-agent-spark-claude"].get("after") is None
 
 
-def test_restart_mesh_services_orders_agent_units_after_server_unit():
-    """The update/restart path regenerates units with the same ordering."""
+def test_restart_mesh_services_agent_units_have_no_server_ordering():
+    """The update/restart path regenerates agent units without it too."""
     from culture_core.cli.mesh import _restart_mesh_services
 
     mesh = MeshConfig(
@@ -326,7 +327,7 @@ def test_restart_mesh_services_orders_agent_units_after_server_unit():
 
     by_name = {call.args[0]: call.kwargs for call in mock_install.call_args_list}
     assert by_name["culture-server-spark"].get("after") is None
-    assert by_name["culture-agent-spark-claude"].get("after") == "culture-server-spark.service"
+    assert by_name["culture-agent-spark-claude"].get("after") is None
 
 
 def test_restart_mesh_services_uses_plural_agents_noun():
